@@ -17,7 +17,7 @@ public class TimetableDailySyncJob : IJob
         _logger = logger;
     }
 
-    public async Task Execute(IJobExecutionContext context)
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Starting daily timetable sync at {Time}", DateTimeOffset.Now);
 
@@ -29,7 +29,7 @@ public class TimetableDailySyncJob : IJob
         var usersToSync = await dbContext.Users
             .Where(u => !string.IsNullOrEmpty(u.TimetableUrl))
             .Select(u => new { u.StudentId, u.TimetableUrl })
-            .ToListAsync(context.CancellationToken);
+            .ToListAsync(cancellationToken);
 
         _logger.LogInformation("Found {Count} timetables to sync.", usersToSync.Count);
 

@@ -15,7 +15,7 @@ public class BusRouteScraperJob : IJob
         _logger = logger;
     }
 
-    public async Task Execute(IJobExecutionContext context)
+    public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Starting bus route scrape at {Time}", DateTimeOffset.Now);
 

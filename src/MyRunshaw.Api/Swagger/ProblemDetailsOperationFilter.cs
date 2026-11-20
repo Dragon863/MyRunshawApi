@@ -23,7 +23,7 @@ public sealed class ProblemDetailsOperationFilter : IOperationFilter
         operation.Responses["500"] = new OpenApiResponse
         {
             Description = "Unexpected server error",
-            Content = new Dictionary<string, OpenApiMediaType>
+            Content = new Dictionary<string, IOpenApiMediaType>
             {
                 ["application/problem+json"] = new OpenApiMediaType
                 {

@@ -1,5 +1,5 @@
 # STAGE 1: Build
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /source
 
 # Copy the entire solution
@@ -11,7 +11,7 @@ RUN dotnet publish src/MyRunshaw.Api/MyRunshaw.Api.csproj -c Release -o /app/api
 RUN dotnet publish src/MyRunshaw.Workers/MyRunshaw.Workers.csproj -c Release -o /app/worker
 
 # STAGE 2: Runtime
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 WORKDIR /app
 
 EXPOSE 8080
