@@ -58,7 +58,7 @@
     },
     "Opentelemetry": {
         "OtlpTracingEndpoint": "https://eu.i.posthog.com/i/v1/traces",
-        "OtlpMetricsEndpoint": "[optional endpoint for metrics]",
+        "OtlpMetricsEndpoint": "https://eu.i.posthog.com/i/v1/metrics",
         "OtlpLoggingEndpoint": "https://eu.i.posthog.com/i/v1/logs",
         "OtlpHeaders": "Authorization=Bearer [posthog api key]",
         "TraceSampleRate": 0.1

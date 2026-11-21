@@ -23,10 +23,10 @@ MyRunshaw.slnx
 ```
 ### Technology Stack
 
-*   **Runtime:** .NET 10
+*   **Runtime:** .NET 11
 *   **Database:** PostgreSQL (Entity Framework Core)
 *   **Caching:** Redis (IDistributedCache)
-*   **Object Storage:** Cloudflare R2 (S3-compatible)
+*   **Object Storage:** MinIO (S3-compatible)
 *   **Authentication:** Microsoft Entra ID -> Custom JWT
 *   **Background Jobs:** Quartz.NET (scheduled tasks) + BackgroundService (polling only)
 *   **Observability:** OpenTelemetry (traces, metrics, logs)
@@ -37,7 +37,7 @@ MyRunshaw.slnx
 
 ### Prerequisites
 
-*   [.NET 10 SDK](https://dotnet.microsoft.com/download)
+*   [.NET 11 SDK](https://dotnet.microsoft.com/download)
 *   [Docker](https://docs.docker.com/get-docker/) (for local Postgres, Redis, and Aspire Dashboard)
 *   `dotnet-ef` global tool (for migrations):
     ```bash
@@ -126,4 +126,4 @@ In development, it's easiest to use the .NET Aspire Dashboard on `http://localho
 docker run --rm -it -p 18888:18888 -p 4317:18889 -p 4318:18890 -d --name aspire-dashboard \
     mcr.microsoft.com/dotnet/aspire-dashboard:latest
 ``` 
-You can also use any OTLP-compatible collector or backend - hopefully once Posthog's trace support is out of alpha that would integrate nicely since it's already in use for the flutter app.
+You can also use any OTLP-compatible collector or backend; I use PostHog since it's already integrated with the flutter frontend
