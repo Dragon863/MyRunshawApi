@@ -3,7 +3,7 @@
 
 ## Overview
 
-This repo contains the rebuilt backend API and background workers for the [My Runshaw app](https://github.com/Dragon863/myrunshaw/). It is designed as a modular monolith using "Clean Architecture" (explained well [here](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures#clean-architecture)) for separation of concerns, maintainability, and testability. I created it to replace the legacy API which used a combination of FastAPI and Appwrite distributed services which was becoming a maintainence burden, and the new auth approach only allows Microsoft Entra ID (Azure AD) users to log in, removing confusion from students who expected their college psasword to work.
+This repo contains the rebuilt backend API and background workers for the [My Runshaw app](https://github.com/Dragon863/myrunshaw/). It is designed as a modular monolith using "Clean Architecture" (explained well [here](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures#clean-architecture)) for separation of concerns, maintainability, and testability. I created it to replace the legacy API which used a combination of FastAPI and Appwrite distributed services which was becoming a maintenance burden, and the new auth approach only allows Microsoft Entra ID (Azure AD) users to log in, removing confusion from students who expected their college password to work.
 
 > [!WARNING]
 > This next-gen backend is NOT a drop-in replacement for the previous one! While most endpoints remain the same for ease of migration, some have been removed, added or now return extra data.
