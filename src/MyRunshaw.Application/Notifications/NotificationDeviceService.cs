@@ -14,42 +14,32 @@ public class NotificationDeviceService : INotificationDeviceService
 
     public async Task RegisterDeviceAsync(string studentId, string deviceId, RegisterNotificationDeviceRequest request)
     {
-        var existingDevice = await _repository.GetDeviceAsync(studentId, deviceId);
-        var existingTokenDevice = await _repository.GetDeviceByTokenAsync(request.Token);
-
-        if (existingTokenDevice is not null && existingTokenDevice.Id != existingDevice?.Id)
+        var fid = string.IsNullOrWhiteSpace(request.Fid) ? null : request.Fid;
+        var token = string.IsNullOrWhiteSpace(request.Token) ? null : request.Token;
+        var existing = await _repository.GetDeviceAsync(studentId, deviceId);
+        var previous = await _repository.GetDeviceByTargetAsync(fid, token);
+        if (previous is not null && previous.Id != existing?.Id)
         {
-            existingTokenDevice.FcmToken = null;
-            existingTokenDevice.IsActive = false;
-            await _repository.UpdateDeviceAsync(existingTokenDevice);
+            previous.Fid = null;
+            previous.FcmToken = null;
+            previous.IsActive = false;
+            await _repository.UpdateDeviceAsync(previous);
         }
 
-        if (existingDevice is null)
-        {
-            var newDevice = new NotificationDevice
-            {
-                StudentId = studentId,
-                DeviceId = deviceId,
-                FcmToken = request.Token,
-                Name = request.Name,
-                Platform = request.Platform,
-                AppVersion = request.AppVersion,
-                IsActive = true,
-                LastSeenAt = DateTime.UtcNow
-            };
+        // Upgrade the existing installation in place so its preferences survive.
+        var device = existing ?? new NotificationDevice { StudentId = studentId, DeviceId = deviceId };
+        device.Fid = fid;
+        device.FcmToken = token;
+        device.Name = request.Name;
+        device.Platform = request.Platform;
+        device.AppVersion = request.AppVersion;
+        device.IsActive = true;
+        device.LastSeenAt = DateTime.UtcNow;
 
-            await _repository.AddDeviceAsync(newDevice);
-            return;
-        }
-
-        existingDevice.FcmToken = request.Token;
-        existingDevice.Name = request.Name;
-        existingDevice.Platform = request.Platform;
-        existingDevice.AppVersion = request.AppVersion;
-        existingDevice.IsActive = true;
-        existingDevice.LastSeenAt = DateTime.UtcNow;
-
-        await _repository.UpdateDeviceAsync(existingDevice);
+        if (existing is null)
+            await _repository.AddDeviceAsync(device);
+        else
+            await _repository.UpdateDeviceAsync(device);
     }
 
     public async Task<NotificationDevicePreferences?> GetPreferencesAsync(string studentId, string deviceId)
