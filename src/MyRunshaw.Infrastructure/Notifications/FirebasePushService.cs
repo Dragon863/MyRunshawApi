@@ -12,7 +12,7 @@ namespace MyRunshaw.Infrastructure.Notifications;
 /// <summary>Firebase implementation, enabled with PushNotifications:Provider=Firebase.</summary>
 public class FirebasePushService : IPushNotificationService
 {
-    private const int MaxMulticastTokens = 500;
+    private const int MaxMulticastTargets = 500;
     private static readonly object FirebaseAppLock = new();
     private static FirebaseApp? _firebaseApp;
 
@@ -56,11 +56,11 @@ public class FirebasePushService : IPushNotificationService
         var devices = await _dbContext.NotificationDevices
             .Where(d => recipients.Contains(d.StudentId)
                         && d.IsActive
-                        && d.FcmToken != null
+                        && (d.Fid != null || d.FcmToken != null)
                         && d.NotificationsEnabled
                         && (destination != "bus" ||
                             (d.BusNotificationsEnabled && _dbContext.BusSubscriptions.Any(bs => bs.StudentId == d.StudentId && bs.BusId == busId))))
-            .Select(d => new DeviceToken(d.Id, d.FcmToken!))
+            .Select(d => new PushTarget(d.Id, d.Fid ?? d.FcmToken!, d.Fid != null))
             .ToListAsync();
 
         if (devices.Count == 0)
@@ -76,16 +76,14 @@ public class FirebasePushService : IPushNotificationService
         if (!string.IsNullOrWhiteSpace(busId)) data["busId"] = busId;
         if (!string.IsNullOrWhiteSpace(bay)) data["bay"] = bay;
 
-        var invalidDeviceIds = new List<int>();
-        foreach (var batch in devices.Chunk(MaxMulticastTokens))
+        var invalid = new Dictionary<int, PushTarget>();
+        foreach (var batch in Batches(devices))
         {
             BatchResponse result;
             try
             {
                 var message = new MulticastMessage
                 {
-                    // TODO: Switch Tokens to Fids once this is fixed: https://github.com/firebase/firebase-admin-dotnet/issues/530
-                    Tokens = batch.Select(d => d.Token).ToList(),
                     Notification = new Notification { Title = heading, Body = content },
                     Data = data,
                     Android = new AndroidConfig
@@ -112,6 +110,7 @@ public class FirebasePushService : IPushNotificationService
                     }
                 };
 
+                SetTargets(message, batch);
                 result = await FirebaseMessaging.GetMessaging(GetFirebaseApp()).SendEachForMulticastAsync(message);
 
                 _logger.LogInformation(
@@ -133,42 +132,41 @@ public class FirebasePushService : IPushNotificationService
                     continue;
                 }
 
-                var token = batch.ElementAt(index).Token;
-                var exception = response.Exception;
-                _logger.LogWarning("FCM send failed for device id {DeviceId} (token: {Token}). Exception: {Exception}", batch.ElementAt(index).Id, token, exception?.Message);
-                if (exception is FirebaseMessagingException messagingException)
-                {
-                    _logger.LogWarning(messagingException, "FCM send failed for device id {DeviceId} (token: {Token}). ErrorCode: {ErrorCode}", batch.ElementAt(index).Id, token, messagingException.MessagingErrorCode);
-                    if (messagingException.MessagingErrorCode == MessagingErrorCode.Unregistered ||
-                        messagingException.MessagingErrorCode == MessagingErrorCode.InvalidArgument)
-                    {
-                        invalidDeviceIds.Add(batch.ElementAt(index).Id);
-                    }
-                }
-                else if (exception != null)
-                {
-                    _logger.LogWarning(exception, "FCM send failed for device id {DeviceId} (token: {Token}). Exception: {Message}", batch.ElementAt(index).Id, token, exception.Message);
-                }
-                else
-                {
-                    _logger.LogWarning("FCM send failed for device id {DeviceId} (token: {Token}) without exception information.", batch.ElementAt(index).Id, token);
-                }
+                var target = batch[index];
+                var code = response.Exception?.MessagingErrorCode;
+                _logger.LogWarning("FCM send failed for device {DeviceId}: {Code}", target.Id, code);
+                // InvalidArgument can also mean a bad message payload.
+                if (code == MessagingErrorCode.Unregistered)
+                    invalid[target.Id] = target;
             }
         }
 
-
-        if (invalidDeviceIds.Count > 0)
+        foreach (var target in invalid.Values)
         {
-            var invalidDevices = await _dbContext.NotificationDevices
-                .Where(d => invalidDeviceIds.Contains(d.Id))
-                .ToListAsync();
-            foreach (var device in invalidDevices)
-            {
-                device.FcmToken = null;
-                device.IsActive = false;
-            }
-            await _dbContext.SaveChangesAsync();
-            _logger.LogInformation("Disabled {Count} invalid FCM device tokens.", invalidDevices.Count);
+            // A registration may have changed while Firebase processed the batch.
+            await _dbContext.NotificationDevices
+                .Where(d => d.Id == target.Id &&
+                    (target.IsFid ? d.Fid == target.Value : d.FcmToken == target.Value))
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(d => d.Fid, (string?)null)
+                    .SetProperty(d => d.FcmToken, (string?)null)
+                    .SetProperty(d => d.IsActive, false));
+        }
+    }
+
+    internal static IEnumerable<PushTarget[]> Batches(IEnumerable<PushTarget> devices) =>
+        devices.GroupBy(d => d.IsFid).SelectMany(group => group.Chunk(MaxMulticastTargets));
+
+    internal static void SetTargets(MulticastMessage message, PushTarget[] batch)
+    {
+        var ids = batch.Select(d => d.Value).ToList();
+        if (batch[0].IsFid)
+            message.Fids = ids;
+        else
+        {
+#pragma warning disable CS0618 // Older app versions still upload registration tokens.
+            message.Tokens = ids;
+#pragma warning restore CS0618
         }
     }
 
@@ -181,12 +179,12 @@ public class FirebasePushService : IPushNotificationService
             var serviceAccountJson = _configuration["Firebase:ServiceAccountJson"];
             var credential = string.IsNullOrWhiteSpace(serviceAccountJson)
                 ? GoogleCredential.GetApplicationDefault()
-                : GoogleCredential.FromJson(serviceAccountJson);
+                : CredentialFactory.FromJson<ServiceAccountCredential>(serviceAccountJson).ToGoogleCredential();
 
             _firebaseApp = FirebaseApp.Create(new AppOptions { Credential = credential }, "myrunshaw-firebase");
             return _firebaseApp;
         }
     }
 
-    private sealed record DeviceToken(int Id, string Token);
+    internal sealed record PushTarget(int Id, string Value, bool IsFid);
 }

@@ -20,10 +20,10 @@ public class NotificationDeviceRepository : INotificationDeviceRepository
             .FirstOrDefaultAsync(d => d.StudentId == studentId && d.DeviceId == deviceId);
     }
 
-    public async Task<NotificationDevice?> GetDeviceByTokenAsync(string token)
+    public async Task<NotificationDevice?> GetDeviceByTargetAsync(string? fid, string? token)
     {
         return await _dbContext.NotificationDevices
-            .FirstOrDefaultAsync(d => d.FcmToken == token);
+            .FirstOrDefaultAsync(d => fid != null ? d.Fid == fid : token != null && d.FcmToken == token);
     }
 
     public async Task AddDeviceAsync(NotificationDevice device)

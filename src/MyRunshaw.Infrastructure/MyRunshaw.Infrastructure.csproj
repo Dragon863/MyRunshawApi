@@ -1,15 +1,16 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="MyRunshaw.Workers.Tests" />
     <ProjectReference Include="..\MyRunshaw.Application\MyRunshaw.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="AWSSDK.S3" Version="4.0.104.12" />
-    <PackageReference Include="FirebaseAdmin" Version="3.7.0" />
+    <PackageReference Include="AWSSDK.S3" Version="4.1.100.1" />
+    <PackageReference Include="FirebaseAdmin" Version="3.7.1" />
     <PackageReference Include="HtmlAgilityPack" Version="1.13.1" />
     <PackageReference Include="Ical.Net" Version="5.2.4" />
-    <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="11.0.1" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageReference Include="OneSignalApi" Version="5.20.0" />
   </ItemGroup>

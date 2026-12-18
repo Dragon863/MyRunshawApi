@@ -13,6 +13,9 @@ public class NotificationDevice
     [MaxLength(200)]
     public string DeviceId { get; set; } = string.Empty;
 
+    [MaxLength(256)]
+    public string? Fid { get; set; }
+
     [MaxLength(4096)]
     public string? FcmToken { get; set; }
 

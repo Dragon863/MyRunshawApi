@@ -24,8 +24,9 @@ public class NotificationDevicesController : ControllerBase
     [HttpPut("{deviceId}")]
     public async Task<IActionResult> RegisterDevice(string deviceId, [FromBody] RegisterNotificationDeviceRequest request)
     {
-        if (string.IsNullOrWhiteSpace(deviceId) || string.IsNullOrWhiteSpace(request.Token))
-            return BadRequest(new { detail = "deviceId and token are required." });
+        if (string.IsNullOrWhiteSpace(deviceId) ||
+            string.IsNullOrWhiteSpace(request.Fid) == string.IsNullOrWhiteSpace(request.Token))
+            return BadRequest(new { detail = "Provide a deviceId and exactly one of fid or token." });
 
         await _deviceService.RegisterDeviceAsync(CurrentStudentId, deviceId, request);
         return NoContent();

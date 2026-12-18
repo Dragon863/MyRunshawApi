@@ -34,7 +34,11 @@ public class AppDbContext : DbContext
             .IsUnique();
 
         // PostgreSQL permits multiple NULLs in a unique index, allowing disabled devices to
-        // retain their preferences after their invalid FCM token has been cleared.
+        // retain preferences when a messaging target is cleared.
+        modelBuilder.Entity<NotificationDevice>()
+            .HasIndex(d => d.Fid)
+            .IsUnique();
+
         modelBuilder.Entity<NotificationDevice>()
             .HasIndex(d => d.FcmToken)
             .IsUnique();
